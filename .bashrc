@@ -104,8 +104,6 @@ export LC_ALL=en_US.UTF-8
 export EDITOR="code --wait"
 
 
-export PATH="$HOME/.asdf/shims:$HOME/.asdf:$PATH"
-export PATH="/opt/homebrew/opt/postgresql@15/bin:$PATH"
 export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH:$HOME/.lmstudio/bin"
 
 eval "$(direnv hook bash)"

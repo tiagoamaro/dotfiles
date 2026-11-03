@@ -76,11 +76,26 @@ alias l='ls'
 alias ll='ls -lash'
 alias npm-cleanup='npm dedupe && npm prune && npm install'
 alias mine='/Applications/RubyMine.app/Contents/MacOS/rubymine'
-git-diff-open-mine() {
-  local base=${1:-$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo main)}
-  local files=(${(f)"$(git diff "$(git merge-base HEAD "$base")" --name-only --relative --diff-filter=d)"})
-  (( $#files )) || { echo "no changed files vs $base"; return 1 }
-  mine $files
+# Compares files on disk, so uncommitted and untracked changes on either side count.
+git-worktree-open-mine() {
+  local top main
+  top=$(git rev-parse --show-toplevel) || return 1
+  main=$(git worktree list --porcelain | head -1)
+  main=${main#worktree }
+  [[ $top == $main ]] && { echo "already in the main worktree"; return 1 }
+  local -aU files=(
+    ${(f)"$(git -C $top diff --name-only "$(git -C $main rev-parse HEAD)")"}
+    ${(f)"$(git -C $top ls-files --others --exclude-standard)"}
+    ${(f)"$(git -C $main diff --name-only HEAD)"}
+  )
+  local f open=()
+  for f in $files; do
+    [[ -f $top/$f ]] || continue
+    [[ -f $main/$f ]] && cmp -s $main/$f $top/$f && continue
+    open+=($top/$f)
+  done
+  (( $#open )) || { echo "no changed files vs $main"; return 1 }
+  mine $open
 }
 claude-personal() {
   "$HOME/.claude/scripts/sync-claude-personal.sh" || echo "claude-personal: config sync failed" >&2
@@ -113,29 +128,8 @@ export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 export EDITOR="code --wait"
 
-export PATH="$HOME/.asdf/shims:$HOME/.asdf:$PATH"
-export PATH="/opt/homebrew/opt/postgresql@15/bin:$PATH"
 export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH:$HOME/.lmstudio/bin"
 
 eval "$(direnv hook zsh)"
 
-# Two Claude sessions in one tmux window: lead (deep) and bso (fast). ctrl+a swaps.
-claudeb() {
-  # Own socket per config dir: a tmux server keeps the env it started with.
-  local n="claudeb${CLAUDE_CONFIG_DIR:+-personal}"
-  local s="$n-${PWD:t}"
-  local t=(tmux -L $n -f ~/.config/tmux/claudeb.conf)
-  if ! $t has-session -t "=$s" 2>/dev/null; then
-    $t new-session -d -s "$s" -c "$PWD" "claude -n lead ${(q)@}" \; \
-      select-pane -T lead \; \
-      split-window -h -c "$PWD" "claude -n bso --model haiku --effort medium --settings '{\"theme\":\"custom:model-green\"}'" \; \
-      select-pane -T bso \; \
-      select-pane -L \; \
-      resize-pane -Z
-  fi
-  $t attach -t "=$s"
-}
-claudeb-personal() {
-  "$HOME/.claude/scripts/sync-claude-personal.sh" || echo "claudeb-personal: config sync failed" >&2
-  CLAUDE_CONFIG_DIR="$HOME/.claude-personal" claudeb "$@"
-}
+eval "$(/Users/tiago.amaro/.local/bin/mise activate zsh)"
