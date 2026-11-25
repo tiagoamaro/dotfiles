@@ -76,6 +76,18 @@ alias l='ls'
 alias ll='ls -lash'
 alias npm-cleanup='npm dedupe && npm prune && npm install'
 alias mine='/Applications/RubyMine.app/Contents/MacOS/rubymine'
+# One root per tc app so each language server finds its own Gemfile/tsconfig.
+# Main checkouts only: workbench worktrees would duplicate every file in search.
+zed-conversation() {
+  (
+    cd ~/Downloads/Railsapps/conversation || return
+    local -a apps=(rails analytics frontend shared-libraries promos-client router sharejs)
+    local -a repos=(tc-donations tc-data-client tc-share tc-analytics tc-ops docs docker-images
+      brand-kit buildkite-agent-metrics-logger carlton gke-cluster-notifier minesweeper
+      secret-manager-notifier user-analytics-events-collector)
+    zed -n tc/${^apps} $repos
+  )
+}
 # Compares files on disk, so uncommitted and untracked changes on either side count.
 git-worktree-open-mine() {
   local top main
@@ -99,9 +111,9 @@ git-worktree-open-mine() {
 }
 claude-personal() {
   "$HOME/.claude/scripts/sync-claude-personal.sh" || echo "claude-personal: config sync failed" >&2
-  CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude "$@"
+  CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude --model opus --effort high "$@"
 }
-alias opencode-personal='XDG_DATA_HOME="$HOME/.local/share/opencode-personal-data" command opencode'
+alias opencode-personal='CLAUDE_CONFIG_DIR="$HOME/.claude-personal" XDG_DATA_HOME="$HOME/.local/share/opencode-personal-data" XDG_STATE_HOME="$HOME/.local/state/opencode-personal" command opencode --standalone'
 opencode2-personal() {
   local -a args=("$@")
   if (( $# == 0 )) || [[ "$1" == -* || -d "$1" ]]; then
@@ -133,3 +145,14 @@ export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH:$HOME/.lmstudio/bin"
 eval "$(direnv hook zsh)"
 
 eval "$(/Users/tiago.amaro/.local/bin/mise activate zsh)"
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/tiago.amaro/.lmstudio/bin"
+# End of LM Studio CLI section
+
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/tiago.amaro/.local/bin:$PATH"
+
+[[ -n $REX_SESSION && $PWD == $HOME ]] && cd ~/Downloads/Railsapps/conversation

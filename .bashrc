@@ -107,7 +107,17 @@ export EDITOR="code --wait"
 export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH:$HOME/.lmstudio/bin"
 
 eval "$(direnv hook bash)"
+eval "$(/Users/tiago.amaro/.local/bin/mise activate bash)"
 # Runs first so $? is still the last command's status.
 PROMPT_COMMAND="__last_exit=\$?; [[ \$__last_exit == 0 ]] && __last_exit=; ${PROMPT_COMMAND}"
 
 [[ ! ${BLE_VERSION-} ]] || ble-attach
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/tiago.amaro/.lmstudio/bin"
+# End of LM Studio CLI section
+
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/tiago.amaro/.local/bin:$PATH"
