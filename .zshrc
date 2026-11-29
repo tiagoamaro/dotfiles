@@ -130,6 +130,8 @@ nosleep() {
   local minutes="${1:-60}"
   [[ "$minutes" =~ ^[0-9]+$ ]] || { echo "usage: nosleep [minutes]" >&2; return 1; }
   sudo -v || return 1
+  # An older timer would re-enable sleep when it ends, cutting this one short.
+  sudo pkill -f "^sh -c pmset -a disablesleep 1; sleep"
   sudo nohup sh -c "pmset -a disablesleep 1; sleep $((minutes * 60)); pmset -a disablesleep 0" >/dev/null 2>&1 &!
   echo "Sleep disabled for $minutes min"
 }
