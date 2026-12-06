@@ -36,8 +36,6 @@ rex.action{
 }
 
 local PANE_LABEL = "Dev ports"
--- Top-right corner, as [x, y, w, h] fractions of the window.
-local PANE_BOUNDS = { 0.6, 0.02, 0.38, 0.4 }
 -- Share kept by the pane above the split, so the list gets the bottom 30%.
 local SPLIT_RATIO = 0.7
 -- Same 10 s refresh as the Claude Code mod; the list is built before `clear`
@@ -59,46 +57,34 @@ local function find_pane()
   for _, w in ipairs(view.windows or {}) do
     for _, layer in ipairs(w.layers or {}) do
       for _, b in ipairs(layer.blocks or {}) do
-        if b.label == PANE_LABEL then return layer, b end
+        if b.label == PANE_LABEL then return b.block_id end
       end
     end
   end
 end
 
--- `split = true` opens the list in a split below the current pane instead of
--- a floating pane, for RexPocket on Android, which doesn't show floating panes.
+-- A split rather than a floating pane, since RexPocket on Android doesn't show
+-- floating panes.
 rex.action{
   name     = "dev_ports_pane",
   title    = "Toggle Dev Ports Pane",
   category = "Ports",
   keywords = "ports port server dev localhost listen mailpit pane",
-  args     = { split = "boolean?" },
   run      = function(ctx, args)
-    local layer, b = find_pane()
-    if layer then
-      local _, err
-      if layer.kind == "floating" then
-        _, err = rex.session.close_layer{ layer_id = layer.layer_id }
-      else
-        _, err = rex.call("block.close", { session_id = ctx.session_id, block_id = b.block_id })
-      end
-      if err ~= nil then error(err, 0) end
-      return
-    end
-
-    local block = rex.layout.block{
-      flavor  = "com.superlogical.terminal.shell",
-      label   = PANE_LABEL,
-      options = { shell = "none", command = { "/bin/bash", "-c", PANE_LOOP, "dev-ports", DEV_PORTS[2] } },
-    }
     local _, err
-    if args.split then
+    local open_id = find_pane()
+    if open_id then
+      _, err = rex.call("block.close", { session_id = ctx.session_id, block_id = open_id })
+    else
       _, err = rex.session.new_split{
         anchor_id = ctx.block_id, direction = "vertical", side = "after",
-        ratio = SPLIT_RATIO, focus = false, layout = block,
+        ratio = SPLIT_RATIO, focus = false,
+        layout = rex.layout.block{
+          flavor  = "com.superlogical.terminal.shell",
+          label   = PANE_LABEL,
+          options = { shell = "none", command = { "/bin/bash", "-c", PANE_LOOP, "dev-ports", DEV_PORTS[2] } },
+        },
       }
-    else
-      _, err = rex.session.new_layer{ bounds = PANE_BOUNDS, focus = false, layout = block }
     end
     if err ~= nil then error(err, 0) end
   end,

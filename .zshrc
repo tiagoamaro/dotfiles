@@ -136,7 +136,7 @@ nosleep() {
   echo "Sleep disabled for $minutes min"
 }
 alias shrug="echo \"\\\`¯\_(ツ)_/¯\\\`\" | pbcopy"
-alias ports='rex do dev_ports_pane split=true'  # toggles a Rex dev ports split; ctrl+q floats it
+alias ports='rex do dev_ports_pane'  # toggles the Rex dev ports split, same as ctrl+q
 
 export LANGUAGE=en_US.UTF-8
 export LANG=en_US.UTF-8
