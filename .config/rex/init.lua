@@ -88,4 +88,6 @@ rex.action{
   end,
 }
 
-rex.bind("alt+cmd+p", "dev_ports_pane")
+-- Rex sees keys before the pane, so ctrl+q never reaches zsh (push-line), the
+-- only program here that uses it. Rex and Claude Code don't bind it.
+rex.bind("ctrl+q", "dev_ports_pane")
