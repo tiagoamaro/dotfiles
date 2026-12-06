@@ -1,5 +1,6 @@
 -- Same list as the Claude Code dev-ports mod: ~/.claude/dev-ports.sh prints
--- one "<group> <port> <kind>" line per listener, "mailpit 0 off" when it's down.
+-- one "<group> <port> <kind> [<tunnel url>]" line per listener, "mailpit 0 off"
+-- when it's down.
 -- /bin/bash because the Rex server's PATH has no Homebrew bash.
 local DEV_PORTS = { "/bin/bash", os.getenv("HOME") .. "/.claude/dev-ports.sh" }
 local DEV_PORTS_TIMEOUT_S = 5
@@ -16,13 +17,15 @@ rex.action{
     if not r.ok then error(r.stderr, 0) end
 
     local items = {}
-    for group, port, kind in r.stdout:gmatch("(%S+)%s+(%d+)%s+(%S+)") do
+    for line in r.stdout:gmatch("[^\n]+") do
+      local group, port, kind, tunnel = line:match("^(%S+)%s+(%d+)%s+(%S+)%s*(%S*)$")
       if kind == "off" then
         items[#items + 1] = { id = group .. ":off", title = group, detail = "off", icon = "server" }
-      else
+      elseif group then
         items[#items + 1] = {
           id = "http://localhost:" .. port, title = group,
-          subtitle = kind, detail = ":" .. port, icon = "globe",
+          subtitle = tunnel ~= "" and (kind .. " · " .. tunnel) or kind,
+          detail = ":" .. port, icon = "globe",
         }
       end
     end
@@ -39,12 +42,23 @@ local PANE_LABEL = "Dev ports"
 -- Share kept by the pane above the split, so the list gets the bottom 30%.
 local SPLIT_RATIO = 0.7
 -- Same 10 s refresh as the Claude Code mod; the list is built before `clear`
--- so the pane never flashes empty.
+-- so the pane never flashes empty. Columns fit their content and a tunnel's
+-- URL gets its own line, so the table fits a ~50-column pane on a phone.
 local PANE_LOOP = [[
 while :; do
   out=$(/bin/bash "$1" | awk '
-    $3 == "off" { printf "%-26s off\n", $1; next }
-    { printf "%-26s %-8s http://localhost:%s\n", $1, $3, $2 }')
+    BEGIN { w1 = 5; w2 = 4 }
+    { g[NR] = $1; k[NR] = $3; l[NR] = ($3 == "off" ? "" : "localhost:" $2); t[NR] = $4
+      if (length($1) > w1) w1 = length($1); if (length($3) > w2) w2 = length($3) }
+    END {
+      if (!NR) exit
+      f = "%-" w1 "s  %-" w2 "s  %s\n"
+      printf "\033[1m" f "\033[0m", "GROUP", "KIND", "LOCAL"
+      for (i = 1; i <= NR; i++) {
+        printf f, g[i], k[i], l[i]
+        if (t[i] != "") printf "\033[36m%s\033[0m\n", t[i]
+      }
+    }')
   clear
   printf '%s\n' "${out:-No dev servers}"
   sleep 10
