@@ -35,4 +35,57 @@ rex.action{
   end,
 }
 
-rex.bind("alt+cmd+p", "dev_ports")
+local PANE_LABEL = "Dev ports"
+-- Top-right corner, as [x, y, w, h] fractions of the window.
+local PANE_BOUNDS = { 0.6, 0.02, 0.38, 0.4 }
+-- Same 10 s refresh as the Claude Code mod; the list is built before `clear`
+-- so the pane never flashes empty.
+local PANE_LOOP = [[
+while :; do
+  out=$(/bin/bash "$1" | awk '
+    $3 == "off" { printf "%-26s off\n", $1; next }
+    { printf "%-26s %-8s http://localhost:%s\n", $1, $3, $2 }')
+  clear
+  printf '%s\n' "${out:-No dev servers}"
+  sleep 10
+done
+]]
+
+local function find_pane_layer()
+  local view, err = rex.session.view{}
+  if view == nil then error(err, 0) end
+  for _, w in ipairs(view.windows or {}) do
+    for _, layer in ipairs(w.layers or {}) do
+      for _, b in ipairs(layer.blocks or {}) do
+        if b.label == PANE_LABEL then return layer.layer_id end
+      end
+    end
+  end
+end
+
+rex.action{
+  name     = "dev_ports_pane",
+  title    = "Toggle Dev Ports Pane",
+  category = "Ports",
+  keywords = "ports port server dev localhost listen mailpit pane",
+  run      = function(ctx, args)
+    local layer_id = find_pane_layer()
+    if layer_id then
+      local _, err = rex.session.close_layer{ layer_id = layer_id }
+      if err ~= nil then error(err, 0) end
+      return
+    end
+    local _, err = rex.session.new_layer{
+      bounds = PANE_BOUNDS,
+      focus  = false,
+      layout = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        label   = PANE_LABEL,
+        options = { shell = "none", command = { "/bin/bash", "-c", PANE_LOOP, "dev-ports", DEV_PORTS[2] } },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+
+rex.bind("alt+cmd+p", "dev_ports_pane")
