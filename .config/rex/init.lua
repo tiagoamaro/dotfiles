@@ -48,7 +48,7 @@ local PANE_LOOP = [[
 while :; do
   out=$(/bin/bash "$1" | awk '
     BEGIN { w1 = 5; w2 = 4 }
-    { g[NR] = $1; k[NR] = $3; l[NR] = ($3 == "off" ? "" : "localhost:" $2); t[NR] = $4
+    { g[NR] = $1; k[NR] = $3; l[NR] = ($3 == "off" ? "" : "http://localhost:" $2); t[NR] = $4
       if (length($1) > w1) w1 = length($1); if (length($3) > w2) w2 = length($3) }
     END {
       if (!NR) exit
