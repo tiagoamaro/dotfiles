@@ -47,18 +47,19 @@ local SPLIT_RATIO = 0.7
 local PANE_LOOP = [=[
 while :; do
   out=$(/bin/bash "$1" | awk '
-    # One color per workbench (per group outside one), so each slot reads as a
-    # block. Cyan is left for tunnel URLs, dim for servers that are off.
+    # Rows grouped and colored per workbench (per group outside one), so each
+    # slot reads as a block. Cyan is left for tunnel URLs, dim for servers that are off.
     BEGIN { w1 = 5; w2 = 4; n = split("32 33 34 35 91 92 93 94 95", pal) }
     { g[NR] = $1; k[NR] = $3; l[NR] = ($3 == "off" ? "" : "http://localhost:" $2); t[NR] = $4
       s[NR] = match($1, /workbench-[0-9]+$/) ? substr($1, RSTART) : $1
-      if (!(s[NR] in c)) c[s[NR]] = pal[(slots++ % n) + 1]
+      if (!(s[NR] in c)) { order[++slots] = s[NR]; c[s[NR]] = pal[((slots - 1) % n) + 1] }
       if (length($1) > w1) w1 = length($1); if (length($3) > w2) w2 = length($3) }
     END {
       if (!NR) exit
       f = "%-" w1 "s  %-" w2 "s  %s"
       printf "\033[1m" f "\033[0m\n", "GROUP", "KIND", "LOCAL"
-      for (i = 1; i <= NR; i++) {
+      for (j = 1; j <= slots; j++) for (i = 1; i <= NR; i++) {
+        if (s[i] != order[j]) continue
         printf "\033[" (k[i] == "off" ? 2 : c[s[i]]) "m" f "\033[0m\n", g[i], k[i], l[i]
         if (t[i] != "") printf "\033[36m%s\033[0m\n", t[i]
       }
