@@ -44,18 +44,22 @@ local SPLIT_RATIO = 0.7
 -- Same 10 s refresh as the Claude Code mod; the list is built before `clear`
 -- so the pane never flashes empty. Columns fit their content and a tunnel's
 -- URL gets its own line, so the table fits a ~50-column pane on a phone.
-local PANE_LOOP = [[
+local PANE_LOOP = [=[
 while :; do
   out=$(/bin/bash "$1" | awk '
-    BEGIN { w1 = 5; w2 = 4 }
+    # One color per workbench (per group outside one), so each slot reads as a
+    # block. Cyan is left for tunnel URLs, dim for servers that are off.
+    BEGIN { w1 = 5; w2 = 4; n = split("32 33 34 35 91 92 93 94 95", pal) }
     { g[NR] = $1; k[NR] = $3; l[NR] = ($3 == "off" ? "" : "http://localhost:" $2); t[NR] = $4
+      s[NR] = match($1, /workbench-[0-9]+$/) ? substr($1, RSTART) : $1
+      if (!(s[NR] in c)) c[s[NR]] = pal[(slots++ % n) + 1]
       if (length($1) > w1) w1 = length($1); if (length($3) > w2) w2 = length($3) }
     END {
       if (!NR) exit
-      f = "%-" w1 "s  %-" w2 "s  %s\n"
-      printf "\033[1m" f "\033[0m", "GROUP", "KIND", "LOCAL"
+      f = "%-" w1 "s  %-" w2 "s  %s"
+      printf "\033[1m" f "\033[0m\n", "GROUP", "KIND", "LOCAL"
       for (i = 1; i <= NR; i++) {
-        printf f, g[i], k[i], l[i]
+        printf "\033[" (k[i] == "off" ? 2 : c[s[i]]) "m" f "\033[0m\n", g[i], k[i], l[i]
         if (t[i] != "") printf "\033[36m%s\033[0m\n", t[i]
       }
     }')
@@ -63,7 +67,7 @@ while :; do
   printf '%s\n' "${out:-No dev servers}"
   sleep 10
 done
-]]
+]=]
 
 local function find_pane()
   local view, err = rex.session.view{}
