@@ -54,19 +54,6 @@ git-copy-branch-name() {
   echo -n "$branch" | pbcopy
   echo "Copied: $branch"
 }
-codex() {
-  local gh_token
-  gh_token="$(command gh auth token 2>/dev/null)" || return 1
-  if [[ -z "$gh_token" ]]; then
-    echo "gh is not authenticated" >&2
-    return 1
-  fi
-  GH_TOKEN="$gh_token" command codex "$@"
-}
-codex-personal() {
-  mkdir -p "$HOME/.codex-personal" || return 1
-  CODEX_HOME="$HOME/.codex-personal" codex "$@"
-}
 alias gitlog="git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%aN>%Creset'"
 alias l='ls'
 alias ll='ls -lash'
@@ -106,7 +93,7 @@ export LC_ALL=en_US.UTF-8
 export EDITOR="code --wait"
 
 
-export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH:$HOME/.lmstudio/bin"
+export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
 
 eval "$(direnv hook bash)"
 eval "$(/Users/tiago.amaro/.local/bin/mise activate bash)"
@@ -114,12 +101,3 @@ eval "$(/Users/tiago.amaro/.local/bin/mise activate bash)"
 PROMPT_COMMAND="__last_exit=\$?; [[ \$__last_exit == 0 ]] && __last_exit=; ${PROMPT_COMMAND}"
 
 [[ ! ${BLE_VERSION-} ]] || ble-attach
-
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/tiago.amaro/.lmstudio/bin"
-# End of LM Studio CLI section
-
-
-
-# Added by Antigravity CLI installer
-export PATH="/Users/tiago.amaro/.local/bin:$PATH"
