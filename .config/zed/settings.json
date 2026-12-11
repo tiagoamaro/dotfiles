@@ -7,6 +7,14 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "markdown_preview": {
+    "font_size": 15.0
+  },
+  "agent_buffer_font_size": 15.0,
+  "agent_ui_font_size": 16.0,
+  "terminal": {
+    "font_size": 15.0
+  },
   "show_wrap_guides": true,
   "soft_wrap": "editor_width",
   "cli_default_open_behavior": "existing_window",
@@ -23,7 +31,7 @@
     "metrics": false,
     "anthropic_retention": false
   },
-  "ui_font_size": 16,
+  "ui_font_size": 16.0,
   "buffer_font_size": 15,
   "buffer_font_features": {
     "calt": false,
@@ -40,6 +48,15 @@
     },
     "HTML+ERB": {
       "language_servers": ["herb", "ruby-lsp"],
+    },
+  },
+  "lsp": {
+    "ruby-lsp": {
+      "initialization_options": {
+        "indexing": {
+          "excludedPatterns": ["tc-worktrees/**/*"],
+        },
+      },
     },
   },
 }
