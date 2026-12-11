@@ -9,7 +9,14 @@ set nocompatible
 " General Settings
 set undolevels=1000                          " Large undo levels.
 set undofile                                 " Save undo tree.
-set undodir=/tmp                             " Undo tree directory.
+" Undo files hold the edited text, so keep them private, never in /tmp.
+" Neovim's default, ~/.local/state/nvim/undo//, is private and auto-created.
+if !has('nvim')
+  set undodir=~/.vim/undo//
+  if !isdirectory(expand('~/.vim/undo'))
+    call mkdir(expand('~/.vim/undo'), 'p', 0700)
+  endif
+endif
 set history=700                              " Size of command history.
 set encoding=utf8                            " Always use unicode.
 set autoread                                 " set to autoread when a file is changed from the outside
