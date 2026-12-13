@@ -29,6 +29,34 @@ require("telescope").setup({})
 vim.keymap.set("n", "<leader>f", telescope.find_files, { desc = "Find files" })
 vim.keymap.set("n", "<leader>g", telescope.live_grep, { desc = "Grep project" })
 vim.keymap.set("n", "<leader>b", telescope.buffers, { desc = "Find buffers" })
+
+-- ,? shows the cheat sheet kept next to this file, so it's edited like any note.
+local CHEATSHEET = nvim_dir .. "/cheatsheet.md"
+local CHEATSHEET_MARGIN = 4
+vim.keymap.set("n", "<leader>?", function()
+  local lines = vim.fn.readfile(CHEATSHEET)
+  local width = 0
+  for _, line in ipairs(lines) do
+    width = math.max(width, vim.fn.strdisplaywidth(line))
+  end
+  width = math.min(width + 2, vim.o.columns - CHEATSHEET_MARGIN)
+  local height = math.min(#lines, vim.o.lines - CHEATSHEET_MARGIN)
+
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].filetype = "markdown"
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor", style = "minimal", border = "rounded",
+    title = " Cheat sheet ", title_pos = "center",
+    width = width, height = height,
+    row = math.floor((vim.o.lines - height) / 2), col = math.floor((vim.o.columns - width) / 2),
+  })
+  for _, key in ipairs({ "q", "<Esc>", "<leader>?" }) do
+    vim.keymap.set("n", key, function() vim.api.nvim_win_close(win, true) end, { buffer = buf })
+  end
+end, { desc = "Cheat sheet" })
 -- Plain glyphs, so no Nerd Font is needed.
 require("nvim-tree").setup({
   renderer = {
