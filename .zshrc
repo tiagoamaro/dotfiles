@@ -101,17 +101,6 @@ claude-personal() {
   CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude --model opus --effort high "$@"
 }
 alias opencode-personal='CLAUDE_CONFIG_DIR="$HOME/.claude-personal" XDG_DATA_HOME="$HOME/.local/share/opencode-personal-data" XDG_STATE_HOME="$HOME/.local/state/opencode-personal" command opencode --standalone'
-opencode2-personal() {
-  local -a args=("$@")
-  if (( $# == 0 )) || [[ "$1" == -* || -d "$1" ]]; then
-    args=(--standalone "$@")
-  fi
-  XDG_CONFIG_HOME="$HOME/.config/opencode2-personal" \
-    XDG_DATA_HOME="$HOME/.local/share/opencode2-personal" \
-    XDG_CACHE_HOME="$HOME/.cache/opencode2-personal" \
-    XDG_STATE_HOME="$HOME/.local/state/opencode2-personal" \
-    command opencode2 "${args[@]}"
-}
 # Usage: nosleep [minutes], default 60. One root process so the re-enable doesn't need sudo after its cache expires.
 nosleep() {
   local minutes="${1:-60}"
