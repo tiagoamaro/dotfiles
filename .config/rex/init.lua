@@ -112,3 +112,68 @@ rex.action{
 -- Rex sees keys before the pane, so ctrl+q never reaches zsh (push-line), the
 -- only program here that uses it. Rex and Claude Code don't bind it.
 rex.bind("ctrl+q", "dev_ports_pane")
+
+local REPORT_TOP_RATIO = 0.35
+
+local function report_in_window(anchor, label)
+  local view, err = rex.session.view{}
+  if not view then error(err, 0) end
+  for _, window in ipairs(view.windows or {}) do
+    local current, report
+    for _, layer in ipairs(window.layers or {}) do
+      for _, block in ipairs(layer.blocks or {}) do
+        if block.block_id == anchor then current = true end
+        if block.label == label then report = block.block_id end
+      end
+    end
+    if current then return report end
+  end
+end
+
+local function toggle_report(label, command)
+  return function(ctx)
+    local open_id = report_in_window(ctx.block_id, label)
+    local _, err
+    if open_id then
+      _, err = rex.call("block.close", { session_id = ctx.session_id, block_id = open_id })
+    else
+      local argv = type(command) == "function" and command(ctx.block_id) or command
+      _, err = rex.session.new_split{
+        anchor_id = ctx.block_id, direction = "vertical", side = "after",
+        ratio = REPORT_TOP_RATIO, focus = true,
+        layout = rex.layout.block{
+          flavor = "com.superlogical.terminal.shell",
+          label = label,
+          options = { shell = "none", command = argv },
+        },
+      }
+    end
+    if err then error(err, 0) end
+  end
+end
+
+rex.action{
+  name = "review_queue_toggle",
+  title = "Toggle Saved Review Queue",
+  category = "Reviews",
+  keywords = "linear review queue saved previous results",
+  run = toggle_report("Review Queue", function(anchor)
+    return {
+      "/opt/homebrew/bin/python3", "-B", "/Users/tiago.amaro/.codex/skills/review-linear/review_queue.py",
+      "--view", anchor,
+    }
+  end),
+}
+
+rex.action{
+  name = "slot_board_toggle",
+  title = "Toggle Slot Board",
+  category = "Development",
+  keywords = "tc slots workbenches board",
+  run = toggle_report("Slot Board", {
+    "/opt/homebrew/bin/python3", "-B", "/Users/tiago.amaro/.codex/skills/slot-board/slot_board.py", "--view",
+  }),
+}
+
+rex.bind("ctrl+shift+j", "review_queue_toggle")
+rex.bind("ctrl+shift+b", "slot_board_toggle")
