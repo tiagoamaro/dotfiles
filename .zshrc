@@ -22,6 +22,7 @@ setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
 
 alias be='bundle exec'
 alias brew-update='brew update && brew upgrade --no-ask && brew cleanup --prune=all'
+alias update-everything='brew update && brew upgrade --no-ask && brew cleanup --prune=all && codex update && claude update && omz update'
 alias docker-remove-stopped-containers='docker rm $(docker ps -aq --no-trunc -f status=exited)'
 alias docker-remove-created-containers='docker rm $(docker ps -aq --no-trunc -f status=created)'
 alias docker-remove-untagged-images='docker rmi $(docker images --quiet --filter "dangling=true")'
