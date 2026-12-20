@@ -101,6 +101,37 @@ claude-personal() {
   "$HOME/.claude/scripts/sync-claude-personal.sh" || echo "claude-personal: config sync failed" >&2
   CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude --model opus --effort high "$@"
 }
+codex() {
+  if (( $# == 0 )); then
+    set -- agents
+  fi
+  # Leave scripts, management commands and remote servers alone.
+  case ${1-} in
+    exec|e|review|login|logout|mcp|plugin|app-server|remote-control|app|completion|\
+    update|doctor|sandbox|debug|queue|archive|delete|migrate-*|unarchive|exec-server|\
+    features|help|-h|--help|-V|--version|--remote*|--cloud)
+      command codex "$@"
+      return
+      ;;
+  esac
+  # Resolve this file's symlink so both homes use the same footer from dotfiles.
+  local footer=${${(%):-%x}:A:h}/.config/codex/statusline.py
+  local label=default
+  [[ ${CODEX_HOME:-} == "$HOME/.codex-personal" ]] && label=personal
+  local -a footer_args=()
+  if [[ -t 0 && -t 1 && -r $footer && ${CODEX_STATUSLINE:-1} != 0 ]]; then
+    # Per-launch configuration requires the embedded server.
+    (( ${@[(Ie)--no-daemon]} )) || footer_args+=(--no-daemon)
+    footer_args+=(--enable tui_extensions_statusline
+      -c "mcp_servers.codex-footer={command='python3',args=['-B','-u','$footer','$label','${CODEX_HOME:-$HOME/.codex}'],env_vars=['REX_BLOCK','REX_SERVER','CODEX_WPM']}"
+      -c 'tui.status_line_provider={server="codex-footer",tool="statusline"}')
+  fi
+  command codex "${footer_args[@]}" "$@"
+}
+codex-personal() {
+  mkdir -p "$HOME/.codex-personal" || return 1
+  CODEX_HOME="$HOME/.codex-personal" codex "$@"
+}
 alias opencode-personal='CLAUDE_CONFIG_DIR="$HOME/.claude-personal" XDG_DATA_HOME="$HOME/.local/share/opencode-personal-data" XDG_STATE_HOME="$HOME/.local/state/opencode-personal" command opencode --standalone'
 # Usage: nosleep [minutes], default 60. One root process so the re-enable doesn't need sudo after its cache expires.
 nosleep() {
