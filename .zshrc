@@ -22,7 +22,54 @@ setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
 
 alias be='bundle exec'
 alias brew-update='brew update && brew upgrade --no-ask && brew cleanup --prune=all'
-alias update-everything='brew update && brew upgrade --no-ask && brew cleanup --prune=all && codex update && claude update && omz update'
+_parallel_updates() {
+  emulate -L zsh
+  unsetopt monitor bgnice
+  local -a pids labels=(Codex Claude mise) colors=(magenta yellow green)
+  local -i i rc result=0
+
+  print -P "%BRunning Codex, Claude and mise in the background. Their output follows below.%b"
+  command codex update </dev/null >| "$1" 2>&1 &
+  pids+=($!)
+  command claude update </dev/null >| "$2" 2>&1 &
+  pids+=($!)
+  command mise self-update --yes </dev/null >| "$3" 2>&1 &
+  pids+=($!)
+
+  print -P "%B%F{cyan}━━━ Homebrew · Update ━━━━━━━━━━━━━━━━━%f%b" &&
+  brew update &&
+  print -P "\n%B%F{blue}━━━ Homebrew · Upgrade ━━━━━━━━━━━━━━━━%f%b" &&
+  brew upgrade --no-ask &&
+  print -P "\n%B%F{green}━━━ Homebrew · Cleanup ━━━━━━━━━━━━━━━━%f%b" &&
+  brew cleanup --prune=all
+  result=$?
+  if (( result )); then
+    print -P "%F{red}Homebrew failed (exit $result). Skipping GitHub CLI extensions.%f"
+  else
+    print -P "\n%B%F{cyan}━━━ GitHub CLI extensions ━━━━━━━━━━━━━%f%b"
+    command gh extension upgrade --all
+    result=$?
+    (( result )) && print -P "%F{red}GitHub CLI extensions failed (exit $result)%f"
+  fi
+
+  for (( i = 1; i <= ${#pids}; i++ )); do
+    print -P "\n%B%F{$colors[i]}━━━ $labels[i] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━%f%b"
+    wait "$pids[i]"
+    rc=$?
+    cat "$argv[i]"
+    if (( rc )); then
+      print -P "%F{red}$labels[i] failed (exit $rc)%f"
+      (( result )) || result=$rc
+    fi
+  done
+  return $result
+}
+
+# Zsh removes the temporary logs before Oh My Zsh can restart the shell.
+alias update-everything='
+  _parallel_updates =(true) =(true) =(true) &&
+  print -P "\n%B%F{cyan}━━━ Oh My Zsh ━━━━━━━━━━━━━━━━━━━━━━━━━%f%b" &&
+  omz update'
 alias docker-remove-stopped-containers='docker rm $(docker ps -aq --no-trunc -f status=exited)'
 alias docker-remove-created-containers='docker rm $(docker ps -aq --no-trunc -f status=created)'
 alias docker-remove-untagged-images='docker rmi $(docker images --quiet --filter "dangling=true")'
