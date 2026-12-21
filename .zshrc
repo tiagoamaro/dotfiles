@@ -179,7 +179,18 @@ codex-personal() {
   mkdir -p "$HOME/.codex-personal" || return 1
   CODEX_HOME="$HOME/.codex-personal" codex "$@"
 }
-alias opencode-personal='CLAUDE_CONFIG_DIR="$HOME/.claude-personal" XDG_DATA_HOME="$HOME/.local/share/opencode-personal-data" XDG_STATE_HOME="$HOME/.local/state/opencode-personal" command opencode --standalone'
+unalias opencode-personal 2>/dev/null || true
+function opencode-personal {
+  local -x CLAUDE_CONFIG_DIR="$HOME/.claude-personal"
+  local -x XDG_DATA_HOME="$HOME/.local/share/opencode-personal-data"
+  local -x XDG_STATE_HOME="$HOME/.local/state/opencode-personal"
+  if [[ "${1:-}" == --pups ]]; then
+    shift
+    "$HOME/Downloads/Pack-of-Pups/bin/pups-personal" "$@"
+  else
+    command opencode --standalone "$@"
+  fi
+}
 # Usage: nosleep [minutes], default 60. One root process so the re-enable doesn't need sudo after its cache expires.
 nosleep() {
   local minutes="${1:-60}"
